@@ -29,9 +29,9 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body {
-    font-family: var(--font); font-size: 16px; line-height: 1.35; color: #000;
+    font-family: var(--font); font-size: 19px; line-height: 1.4; color: #000;
     background: var(--desk);
-    -webkit-font-smoothing: none; -moz-osx-font-smoothing: grayscale; font-smooth: never;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
     display: flex; flex-direction: column; min-height: 100dvh; overflow: hidden;
   }
   button, input { font: inherit; color: inherit; }
@@ -46,26 +46,22 @@
 
   /* ---------- Window chrome ---------- */
   .window { background: var(--face); box-shadow: var(--window); padding: 6px; display: flex; flex-direction: column; }
-  .window.main { width: min(100%, 820px); max-height: 100%; }
+  .window.main { width: min(100%, 1000px); max-height: 100%; }
   .window.main.max { width: 100%; height: 100%; }
-  .window.main[hidden] { display: none; }
   .titlebar {
     background: var(--title); color: #fff; display: flex; align-items: center; gap: 6px;
-    padding: 3px 3px 3px 6px; min-height: 32px; user-select: none;
+    padding: 4px 4px 4px 8px; min-height: 38px; user-select: none;
   }
-  .titlebar .t-icon { width: 20px; height: 20px; flex: none; }
+  .titlebar .t-icon { width: 24px; height: 24px; flex: none; }
   .titlebar .t-text { flex: 1; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .02em; }
   .t-btns { display: flex; gap: 2px; flex: none; }
-  .t-btns button + button:last-child { margin-left: 4px; }
   .tbtn {
-    width: 32px; height: 26px; padding: 0; border: 0; background: var(--face); box-shadow: var(--raised);
+    width: 36px; height: 30px; padding: 0; border: 0; background: var(--face); box-shadow: var(--raised);
     display: grid; place-items: center; cursor: pointer;
   }
   .tbtn svg { width: 16px; height: 14px; }
   .tbtn:active:not(:disabled) { box-shadow: var(--pressed); }
   .tbtn:active:not(:disabled) svg { transform: translate(2px, 2px); }
-  .tbtn:disabled { cursor: default; }
-  .tbtn:disabled svg path { fill: var(--shade); filter: drop-shadow(2px 2px 0 var(--hi)); }
 
   /* ---------- Menu bar ---------- */
   .menubar { display: flex; gap: 0; padding: 2px 0; }
@@ -73,19 +69,19 @@
   .menu-btn { border: 0; background: none; padding: 4px 10px; cursor: default; }
   .menu.open > .menu-btn, .menu-btn:focus-visible { background: var(--navy); color: #fff; outline: none; }
   .dropdown {
-    display: none; position: absolute; top: 100%; left: 0; z-index: 50; min-width: 230px;
+    display: none; position: absolute; top: 100%; left: 0; z-index: 50; min-width: 260px;
     background: var(--face); box-shadow: var(--window), 0 0 0 0 #000; padding: 4px;
   }
   .menu.open > .dropdown { display: block; }
   .dropdown button {
-    display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 4px;
+    display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 4px;
     width: 100%; text-align: left; border: 0; background: none; padding: 4px 10px 4px 4px; cursor: default;
   }
   .dropdown button:hover, .dropdown button:focus-visible { background: var(--navy); color: #fff; outline: none; }
   .dropdown button:disabled { color: var(--shade); text-shadow: 2px 2px 0 var(--hi); }
   .dropdown button:disabled:hover { background: none; color: var(--shade); }
   .dropdown .key { padding-left: 24px; }
-  .dropdown .tick { visibility: hidden; width: 14px; height: 14px; }
+  .dropdown .tick { visibility: hidden; width: 16px; height: 16px; }
   .dropdown [aria-checked="true"] .tick { visibility: visible; }
   .dropdown button:hover .tick path, .dropdown button:focus-visible .tick path { fill: #fff; }
   .dropdown hr { border: 0; border-top: 2px solid var(--shade); border-bottom: 2px solid var(--hi); margin: 4px 2px; }
@@ -101,29 +97,29 @@
   .led-box.r { flex-direction: row-reverse; }
   .led-box .who { display: flex; flex-direction: column; line-height: 1.1; }
   .led-box.r .who { align-items: flex-end; }
-  .led-box .who small { font-size: 13px; color: #333; }
+  .led-box .who small { font-size: 16px; color: #333; }
   .led {
-    background: #000; color: #ff1a1a; font-weight: 700; font-size: 30px; line-height: 1;
+    background: #000; color: #ff1a1a; font-weight: 700; font-size: 34px; line-height: 1;
     padding: 4px 6px 2px; min-width: 52px; text-align: right; box-shadow: var(--shallow);
     font-variant-numeric: tabular-nums; letter-spacing: .06em; text-shadow: 0 0 6px rgba(255, 0, 0, .45);
   }
-  .chip-icon { width: 32px; height: 32px; flex: none; }
+  .chip-icon { width: 38px; height: 38px; flex: none; }
   .turn {
     display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px;
-    background: var(--face); box-shadow: var(--raised); min-width: 210px;
+    background: var(--face); box-shadow: var(--raised); min-width: 250px;
   }
-  .turn svg { width: 44px; height: 44px; flex: none; }
-  .turn b { display: block; font-size: 19px; }
-  .turn small { display: block; font-size: 13px; color: #333; }
+  .turn svg { width: 50px; height: 50px; flex: none; }
+  .turn b { display: block; font-size: 23px; }
+  .turn small { display: block; font-size: 16px; color: #333; }
   .turn.over { box-shadow: var(--pressed); }
 
   .field { box-shadow: var(--field); padding: 10px; background: var(--face); display: flex; justify-content: center; min-height: 0; }
   #board {
     display: block; width: 100%; height: auto;
-    max-height: calc(100dvh - 380px); min-height: 220px;
+    max-height: calc(100dvh - 370px); min-height: 260px;
     touch-action: manipulation; user-select: none; -webkit-user-select: none; outline: none;
   }
-  .window.main.max #board { max-height: calc(100dvh - 350px); }
+  .window.main.max #board { max-height: calc(100dvh - 340px); }
   #board:focus-visible { outline: 2px dotted #000; outline-offset: 4px; }
 
   .controls { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; }
@@ -131,10 +127,10 @@
 
   /* Buttons */
   .btn {
-    min-width: 96px; padding: 6px 14px; border: 0; background: var(--face); box-shadow: var(--raised);
+    min-width: 110px; padding: 7px 16px; border: 0; background: var(--face); box-shadow: var(--raised);
     cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   }
-  .btn:active:not(:disabled) { box-shadow: var(--pressed); padding: 8px 12px 4px 16px; }
+  .btn:active:not(:disabled) { box-shadow: var(--pressed); padding: 9px 14px 5px 18px; }
   .btn:focus-visible { outline: 2px dotted #000; outline-offset: -7px; }
   .btn.default { box-shadow: 0 0 0 2px #000, var(--raised); }
   .btn:disabled { color: var(--shade); text-shadow: 2px 2px 0 var(--hi); cursor: default; }
@@ -144,14 +140,14 @@
   /* Checkboxes */
   .check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
   .check input { position: absolute; opacity: 0; pointer-events: none; }
-  .check .box { width: 24px; height: 24px; background: #fff; box-shadow: var(--field); display: grid; place-items: center; flex: none; }
+  .check .box { width: 26px; height: 26px; background: #fff; box-shadow: var(--field); display: grid; place-items: center; flex: none; }
   .check .box svg { width: 14px; height: 14px; visibility: hidden; }
   .check input:checked + .box svg { visibility: visible; }
   .check input:focus-visible ~ .lbl { outline: 2px dotted #000; outline-offset: 2px; }
 
   /* Status bar */
   .statusbar { display: flex; gap: 4px; padding-top: 2px; }
-  .sb { margin: 0; padding: 4px 8px; box-shadow: var(--shallow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+  .sb { margin: 0; padding: 4px 8px; box-shadow: var(--shallow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 17px; }
   .sb.wide { flex: 1; }
   .sb.warn { color: #800000; }
 
@@ -178,21 +174,21 @@
   .etched { border: 0; border-top: 2px solid var(--shade); border-bottom: 2px solid var(--hi); margin: 0 6px; }
 
   /* Wizard (rules) */
-  #rulesDlg { width: 760px; }
-  .wizard { display: grid; grid-template-columns: 300px 1fr; gap: 16px; padding: 14px 12px 12px; }
+  #rulesDlg { width: 900px; }
+  .wizard { display: grid; grid-template-columns: 330px 1fr; gap: 20px; padding: 14px 12px 12px; }
   .wiz-art { background: var(--desk); box-shadow: var(--field); padding: 12px; display: flex; flex-direction: column; gap: 8px; align-self: start; }
   .wiz-art svg { width: 100%; height: auto; display: block; }
-  .wiz-art .cap { background: #ffffe1; box-shadow: 0 0 0 2px #000; padding: 6px 8px; font-size: 14px; min-height: 3.1em; }
-  .wiz-text h3 { margin: 0 0 4px; font-size: 22px; line-height: 1.15; }
-  .wiz-text .stepno { font-size: 14px; color: #333; margin: 0 0 12px; }
+  .wiz-art .cap { background: #ffffe1; box-shadow: 0 0 0 2px #000; padding: 6px 8px; font-size: 16px; min-height: 3.1em; }
+  .wiz-text h3 { margin: 0 0 4px; font-size: 26px; line-height: 1.15; }
+  .wiz-text .stepno { font-size: 16px; color: #333; margin: 0 0 12px; }
   .wiz-text p { margin: 0 0 10px; max-width: 46ch; }
   .wiz-text b { font-weight: 700; }
-  .wiz-text .fine { font-size: 14px; color: #222; background: var(--face); box-shadow: var(--shallow); padding: 8px 10px; }
+  .wiz-text .fine { font-size: 16px; color: #222; background: var(--face); box-shadow: var(--shallow); padding: 8px 10px; }
   .yel { background: #ffff00; padding: 0 3px; box-shadow: 0 0 0 1px #808000; }
   .red { background: #ff2020; color: #fff; padding: 0 3px; box-shadow: 0 0 0 1px #800000; }
-  .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 15px; margin: 6px 0 0; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 17px; margin: 6px 0 0; }
   kbd {
-    font-family: var(--font); font-size: 13px; padding: 1px 6px; background: var(--face); box-shadow: var(--raised);
+    font-family: var(--font); font-size: 15px; padding: 1px 7px; background: var(--face); box-shadow: var(--raised);
     display: inline-block; min-width: 22px; text-align: center; line-height: 1.5;
   }
   .wiz-dots { display: flex; gap: 6px; margin-right: auto; align-items: center; }
@@ -200,12 +196,12 @@
   .wiz-dots i.on { background: var(--navy); box-shadow: none; }
 
   /* Setup */
-  #setupDlg { width: 420px; }
+  #setupDlg { width: 480px; }
   fieldset { border: 2px solid var(--shade); box-shadow: inset 2px 2px var(--hi), 2px 2px var(--hi); margin: 0; padding: 10px 14px 14px; }
   legend { padding: 0 4px; }
   .radio { display: flex; align-items: center; gap: 10px; padding: 4px 0; cursor: pointer; }
   .radio input {
-    appearance: none; -webkit-appearance: none; width: 22px; height: 22px; margin: 0; border-radius: 50%;
+    appearance: none; -webkit-appearance: none; width: 24px; height: 24px; margin: 0; border-radius: 50%;
     background: #fff; box-shadow: inset 2px 2px var(--shade), inset -2px -2px var(--hi), inset 4px 4px var(--dark), inset -4px -4px var(--lite);
     display: grid; place-items: center; flex: none;
   }
@@ -221,7 +217,7 @@
   .spin-btns button { width: 20px; height: 13px; padding: 0; border: 0; background: var(--face); box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade); display: grid; place-items: center; cursor: pointer; }
   .spin-btns button:active { box-shadow: inset 1px 1px var(--dark), inset -1px -1px var(--hi); }
   .spin-btns svg { width: 7px; height: 4px; }
-  .setup-note { font-size: 14px; color: #800000; margin: 10px 0 0; min-height: 1.3em; }
+  .setup-note { font-size: 16px; color: #800000; margin: 10px 0 0; min-height: 1.3em; }
 
   /* Message box / about */
   .msg { display: flex; gap: 16px; align-items: center; padding: 18px 18px 8px; min-width: 300px; }
@@ -229,40 +225,13 @@
   .msg .icons { display: flex; }
   .msg .icons svg + svg { margin-left: -18px; }
   .msg p { margin: 0; }
-  .msg b { font-size: 20px; display: block; margin-bottom: 2px; }
+  .msg b { font-size: 24px; display: block; margin-bottom: 2px; }
   .about a { color: #0000ee; }
 
-  /* ---------- Taskbar ---------- */
-  .taskbar {
-    flex: none; height: 44px; background: var(--face); box-shadow: inset 0 2px var(--lite), inset 0 4px var(--hi);
-    display: flex; align-items: center; gap: 6px; padding: 4px 4px 2px; position: relative; z-index: 40;
-  }
-  .start { min-width: 0; font-weight: 700; padding: 4px 10px; height: 34px; }
-  .start svg { width: 22px; height: 22px; }
-  .start.on { box-shadow: var(--pressed); }
-  .task { height: 34px; min-width: 0; width: 190px; justify-content: flex-start; padding: 4px 10px; }
-  .task.on { box-shadow: var(--pressed); background-color: #dcdcdc;
-    background-image: linear-gradient(45deg, #fff 25%, transparent 25%, transparent 75%, #fff 75%), linear-gradient(45deg, #fff 25%, transparent 25%, transparent 75%, #fff 75%);
-    background-size: 4px 4px; background-position: 0 0, 2px 2px; font-weight: 700; }
-  .task svg { width: 20px; height: 20px; }
-  .tray { margin-left: auto; box-shadow: var(--shallow); height: 34px; padding: 0 12px; display: flex; align-items: center; font-size: 15px; }
-  .startmenu {
-    display: none; position: absolute; bottom: 42px; left: 4px; background: var(--face); box-shadow: var(--window);
-    padding: 4px; grid-template-columns: 34px 1fr; min-width: 250px;
-  }
-  .startmenu.open { display: grid; }
-  .startmenu .banner {
-    background: linear-gradient(0deg, #000080, #1084d0); color: #fff; writing-mode: vertical-rl; transform: rotate(180deg);
-    font-weight: 700; font-size: 22px; padding: 10px 4px; letter-spacing: .04em;
-  }
-  .startmenu .banner span { color: #c0c0c0; font-weight: 400; }
-  .startmenu .items { display: flex; flex-direction: column; }
-  .startmenu button { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border: 0; background: none; text-align: left; cursor: default; }
-  .startmenu button:hover, .startmenu button:focus-visible { background: var(--navy); color: #fff; outline: none; }
-  .startmenu button svg { width: 28px; height: 28px; }
 
   @media (max-width: 680px) {
     .desktop { padding: 0; align-items: stretch; }
+    body { font-size: 17px; }
     .window.main { width: 100%; }
     .scorepanel { grid-template-columns: 1fr 1fr; padding: 8px; }
     .turn { grid-column: 1 / -1; grid-row: 1; min-width: 0; }
@@ -270,10 +239,9 @@
     .led-box .who small { display: none; }
     .wizard { grid-template-columns: 1fr; }
     .wiz-art { max-width: 300px; width: 100%; margin: 0 auto; }
-    .task { width: auto; }
     .controls .btn { min-width: 0; }
     .titlebar .t-text .long { display: none; }
-    #board { max-height: calc(100dvh - 420px); }
+    #board { max-height: calc(100dvh - 380px); }
     .sb:not(.wide) { display: none; }
     .sb.wide { white-space: normal; }
   }
@@ -293,9 +261,7 @@
       <svg class="t-icon px" viewBox="0 0 16 16"><use href="#logo"/></svg>
       <span class="t-text">MLQ4<span class="long"> - Four in a row on multiline queues</span></span>
       <div class="t-btns">
-        <button class="tbtn" id="minBtn" aria-label="Minimize" title="Minimize"><svg class="px" viewBox="0 0 8 7"><path d="M1 5h5v2h-5z"/></svg></button>
         <button class="tbtn" id="maxBtn" aria-label="Maximize" title="Maximize"><svg class="px" viewBox="0 0 8 7"><path d="M0 0h8v2h-8zM0 2h1v5h-1zM7 2h1v5h-1zM1 6h6v1h-6z"/></svg></button>
-        <button class="tbtn" aria-label="Close" disabled><svg class="px" viewBox="0 0 8 7"><path d="M0 0h2v1h-2zM6 0h2v1h-2zM1 1h2v1h-2zM5 1h2v1h-2zM2 2h4v1h-4zM3 3h2v1h-2zM2 4h4v1h-4zM1 5h2v1h-2zM5 5h2v1h-2zM0 6h2v1h-2zM6 6h2v1h-2z"/></svg></button>
       </div>
     </div>
 
@@ -368,19 +334,6 @@
   </div>
 </div>
 
-<footer class="taskbar">
-  <button class="btn start" id="startMenuBtn" aria-haspopup="true"><svg class="px" viewBox="0 0 16 16"><use href="#logo"/></svg>Start</button>
-  <div class="startmenu" id="startMenu" role="menu">
-    <div class="banner">MLQ<span>4</span></div>
-    <div class="items">
-      <button role="menuitem" data-act="new"><svg class="px" viewBox="0 0 20 20"><use href="#chk0"/></svg>New game…</button>
-      <button role="menuitem" data-act="rules"><svg class="px" viewBox="0 0 20 20"><use href="#chk1"/></svg>How to play</button>
-      <button role="menuitem" data-act="about"><svg class="px" viewBox="0 0 16 16"><use href="#logo"/></svg>About MLQ4</button>
-    </div>
-  </div>
-  <button class="btn task on" id="taskBtn"><svg class="px" viewBox="0 0 16 16"><use href="#logo"/></svg>MLQ4</button>
-  <div class="tray"><span id="clock"></span></div>
-</footer>
 
 <div class="sr-only" aria-live="polite" id="announce"></div>
 
@@ -1115,7 +1068,6 @@ const ACTIONS = {
 };
 function closeMenus() {
   document.querySelectorAll(".menu.open").forEach(m => m.classList.remove("open"));
-  $("#startMenu").classList.remove("open"); $("#startMenuBtn").classList.remove("on");
 }
 document.querySelectorAll(".menu").forEach(menu => {
   const btn = menu.querySelector(".menu-btn");
@@ -1132,29 +1084,17 @@ document.querySelectorAll(".menu").forEach(menu => {
 document.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", e => {
   e.stopPropagation(); closeMenus(); ACTIONS[b.dataset.act]();
 }));
-$("#startMenuBtn").addEventListener("click", e => {
-  e.stopPropagation();
-  const open = !$("#startMenu").classList.contains("open");
-  closeMenus();
-  $("#startMenu").classList.toggle("open", open); $("#startMenuBtn").classList.toggle("on", open);
-});
 document.addEventListener("click", closeMenus);
+
+// Maximize button (also double-click the title bar)
+$("#maxBtn").onclick = () => $("#win").classList.toggle("max");
+document.querySelector("#win .titlebar").addEventListener("dblclick", () => $("#win").classList.toggle("max"));
 
 $("#undoBtn").onclick = undo;
 $("#restartBtn").onclick = restart;
 $("#strandsToggle").onchange = e => setOpt("strands", e.target.checked);
 $("#previewToggle").onchange = e => setOpt("preview", e.target.checked);
 
-// Window buttons + taskbar
-$("#minBtn").onclick = () => { $("#win").hidden = true; $("#taskBtn").classList.remove("on"); };
-$("#maxBtn").onclick = () => $("#win").classList.toggle("max");
-$("#taskBtn").onclick = () => {
-  const hidden = !$("#win").hidden;
-  $("#win").hidden = hidden; $("#taskBtn").classList.toggle("on", !hidden);
-};
-document.querySelector("#win .titlebar").addEventListener("dblclick", () => $("#win").classList.toggle("max"));
-function tick() { $("#clock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
-tick(); setInterval(tick, 15000);
 
 /* ---------- Keyboard ---------- */
 document.addEventListener("keydown", e => {
