@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MLQ4</title>
+<meta name="description" content="MLQ4: four in a row on non-wrapping multiline queues.">
+<style>
+  :root {
+    --bg: #0a0e1f;
+    --bg-2: #111833;
+    --panel: rgba(255, 255, 255, 0.045);
+    --panel-2: rgba(255, 255, 255, 0.08);
+    --line: rgba(255, 255, 255, 0.11);
+    --text: #e9edf9;
+    --muted: #97a2c5;
+    --y: #ffd23f;
+    --y-deep: #d9a400;
+    --r: #ff4d5e;
+    --r-deep: #c81d33;
+    --accent: #7ea6ff;
+    --radius: 14px;
+    --font: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: var(--font);
+    color: var(--text);
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #1b2a6b 0%, transparent 60%),
+      radial-gradient(800px 500px at 100% 100%, #2a1240 0%, transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---------- Header ---------- */
+  header.top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 14px clamp(14px, 3vw, 32px);
+    border-bottom: 1px solid var(--line);
+    background: rgba(10, 14, 31, 0.6);
+    backdrop-filter: blur(8px);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo { display: grid; grid-template-columns: repeat(2, 12px); gap: 3px; flex: none; }
+  .logo i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .logo i:nth-child(1), .logo i:nth-child(4) { background: var(--y); }
+  .logo i:nth-child(2), .logo i:nth-child(3) { background: var(--r); }
+  .brand h1 { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: 0.04em; line-height: 1; }
+  .brand p { margin: 3px 0 0; font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  nav { display: flex; gap: 8px; flex: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    border: 1px solid var(--line); background: var(--panel);
+    padding: 8px 14px; border-radius: 999px; cursor: pointer;
+    font-size: 0.9rem; font-weight: 600; line-height: 1;
+    transition: background .15s, border-color .15s, transform .1s, opacity .15s;
+  }
+  .btn:hover:not(:disabled) { background: var(--panel-2); border-color: rgba(255,255,255,.2); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn:focus-visible, .chip:focus-visible, .stepper button:focus-visible, .preset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn.primary { background: var(--accent); border-color: transparent; color: #0a1030; }
+  .btn.primary:hover:not(:disabled) { background: #a3c0ff; }
+  .btn svg { width: 16px; height: 16px; }
+  kbd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .75em;
+    padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2);
+    color: var(--text);
+  }
+
+  /* ---------- Main / HUD ---------- */
+  main {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    padding: clamp(10px, 2vh, 22px) clamp(10px, 3vw, 32px) 18px;
+    gap: 12px; width: 100%;
+  }
+  .hud {
+    width: min(100%, 760px);
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+  }
+  .player {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border-radius: var(--radius);
+    border: 1px solid var(--line); background: var(--panel);
+    transition: border-color .2s, background .2s, box-shadow .2s, opacity .2s;
+    opacity: .55;
+  }
+  .player.p1 { flex-direction: row-reverse; text-align: right; }
+  .player .disc { width: 26px; height: 26px; border-radius: 50%; flex: none; box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); }
+  .player.p0 .disc { background: radial-gradient(circle at 35% 30%, #fff3b0, var(--y) 45%, var(--y-deep)); }
+  .player.p1 .disc { background: radial-gradient(circle at 35% 30%, #ffb3ba, var(--r) 45%, var(--r-deep)); }
+  .player .name { font-weight: 700; flex: 1; }
+  .player .score { font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .player .score small { display: block; font-size: .62rem; font-weight: 600; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+  .player.active { opacity: 1; }
+  .player.p0.active { border-color: var(--y); box-shadow: 0 0 0 3px rgba(255, 210, 63, .15); background: rgba(255,210,63,.07); }
+  .player.p1.active { border-color: var(--r); box-shadow: 0 0 0 3px rgba(255, 77, 94, .15); background: rgba(255,77,94,.07); }
+  .player.winner { opacity: 1; }
+  .player.p0.winner { border-color: var(--y); background: rgba(255,210,63,.14); }
+  .player.p1.winner { border-color: var(--r); background: rgba(255,77,94,.14); }
+
+  .status { text-align: center; min-width: 150px; }
+  .status .main { font-size: 1.15rem; font-weight: 800; }
+  .status .sub { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+  .status.p0 .main { color: var(--y); }
+  .status.p1 .main { color: var(--r); }
+  .status .again { margin-top: 8px; }
+
+  /* ---------- Board ---------- */
+  .board-wrap { width: min(100%, 860px); display: flex; justify-content: center; position: relative; }
+  #board {
+    display: block; width: 100%; height: auto;
+    max-height: calc(100dvh - 255px); min-height: 220px;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+    outline: none; border-radius: 18px;
+  }
+  #board:focus-visible { box-shadow: 0 0 0 2px rgba(126, 166, 255, .35); }
+  .hint {
+    min-height: 1.4em; font-size: .88rem; color: var(--muted); text-align: center;
+    display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap;
+  }
+  .hint b { color: var(--text); font-weight: 700; }
+  .hint .tag { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; background: var(--panel-2); color: var(--text); font-weight: 600; }
+  .hint .tag.warn { background: rgba(255, 77, 94, .16); color: #ffc2c8; }
+
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    padding: 7px 12px 7px 8px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--panel); font-size: .85rem; font-weight: 600; user-select: none;
+  }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip .sw { width: 30px; height: 18px; border-radius: 999px; background: rgba(255,255,255,.15); position: relative; transition: background .15s; flex: none; }
+  .chip .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .chip input:checked + .sw { background: var(--accent); }
+  .chip input:checked + .sw::after { transform: translateX(12px); }
+  .chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* SVG board styling */
+  .board-frame { filter: drop-shadow(0 18px 30px rgba(0,0,0,.45)); }
+  .hole-bg { fill: #060918; }
+  .rim { fill: none; stroke: rgba(0, 0, 30, .35); stroke-width: 4; }
+  .col-hit { fill: transparent; cursor: pointer; }
+  .col-hl { fill: rgba(255,255,255,.07); pointer-events: none; transition: opacity .12s; }
+  .col-hit.full { cursor: not-allowed; }
+  .strand { stroke: rgba(255, 255, 255, .8); stroke-width: 5; stroke-linecap: round; }
+  .strand-dot { fill: rgba(255, 255, 255, .85); }
+  .strands { transition: opacity .25s; pointer-events: none; }
+  .win-line { stroke: #fff; stroke-width: 9; stroke-linecap: round; opacity: .9; }
+  .win-ring { fill: none; stroke: #fff; stroke-width: 5; animation: pulse 1.1s ease-in-out infinite alternate; }
+  @keyframes pulse { from { stroke-opacity: 1; } to { stroke-opacity: .35; } }
+  .dim .checker:not(.won) { opacity: .45; transition: opacity .4s; }
+  .dim .strands { opacity: .25 !important; }
+  .ghost { opacity: .5; }
+  .ghost-ring { fill: none; stroke-width: 4; stroke-dasharray: 9 7; }
+  .ghost-ring.p0 { stroke: var(--y); }
+  .ghost-ring.p1 { stroke: var(--r); }
+  .bump-arrow { stroke: #fff; stroke-width: 4; fill: none; stroke-linecap: round; opacity: .9; }
+  .bump-head { fill: #fff; opacity: .9; }
+  .bump-mark { fill: none; stroke: #fff; stroke-width: 3; stroke-dasharray: 5 5; opacity: .85; }
+  .hover-disc { transition: opacity .12s; pointer-events: none; }
+  .full-x { stroke: #fff; stroke-width: 6; stroke-linecap: round; opacity: .8; }
+  .preview, .marks { pointer-events: none; }
+
+  /* ---------- Dialogs ---------- */
+  dialog {
+    border: 1px solid var(--line); border-radius: 20px; padding: 0;
+    background: linear-gradient(180deg, #151d3d, #0f1530);
+    color: var(--text); width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
+    box-shadow: 0 30px 80px rgba(0,0,0,.6);
+  }
+  dialog::backdrop { background: rgba(4, 6, 16, .7); backdrop-filter: blur(3px); }
+  dialog[open] { animation: pop .18s ease-out; }
+  @keyframes pop { from { transform: translateY(8px) scale(.98); opacity: 0; } }
+  .dlg-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 18px 22px 12px; position: sticky; top: 0; z-index: 2;
+    background: linear-gradient(180deg, #151d3d 75%, rgba(21,29,61,0));
+  }
+  .dlg-head h2 { margin: 0; font-size: 1.3rem; }
+  .x-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); cursor: pointer; display: grid; place-items: center; }
+  .x-btn:hover { background: var(--panel-2); }
+  .dlg-body { padding: 0 22px 22px; overflow: auto; }
+  .lead { font-size: 1.05rem; line-height: 1.5; margin: 0 0 18px; color: #cfd6ee; }
+  .lead strong { color: var(--text); }
+
+  .rule {
+    display: grid; grid-template-columns: 1fr 230px; gap: 18px; align-items: center;
+    padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
+    margin-bottom: 12px;
+  }
+  .rule h3 { margin: 0 0 6px; font-size: 1.02rem; display: flex; align-items: center; gap: 9px; }
+  .rule h3 .n { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #0a1030; display: inline-grid; place-items: center; font-size: .8rem; font-weight: 800; flex: none; }
+  .rule p { margin: 0 0 8px; line-height: 1.5; font-size: .94rem; color: #cfd6ee; }
+  .rule p:last-child { margin-bottom: 0; }
+  .rule em { color: var(--text); font-style: normal; font-weight: 700; }
+  .rule .fine { font-size: .82rem; color: var(--muted); }
+  .demo { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .demo svg { width: 100%; height: auto; display: block; }
+  .demo .cap { font-size: .74rem; color: var(--muted); text-align: center; min-height: 1.2em; }
+  .hl-y { color: var(--y); font-weight: 700; }
+  .hl-r { color: var(--r); font-weight: 700; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: .9rem; color: #cfd6ee; align-items: center; }
+  .about { font-size: .84rem; color: var(--muted); line-height: 1.5; margin-top: 16px; }
+  .dlg-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 0 22px 20px; }
+
+  /* setup */
+  .presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .preset {
+    text-align: left; padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--line);
+    background: var(--panel); cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .preset:hover { background: var(--panel-2); }
+  .preset.sel { border-color: var(--accent); background: rgba(126,166,255,.12); }
+  .preset b { display: block; font-size: 1rem; }
+  .preset span { font-size: .8rem; color: var(--muted); }
+  .custom { display: flex; gap: 22px; flex-wrap: wrap; align-items: center; }
+  .field { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--panel); }
+  .stepper button { width: 36px; height: 36px; border: 0; background: transparent; cursor: pointer; font-size: 1.1rem; }
+  .stepper button:hover { background: var(--panel-2); }
+  .stepper input {
+    width: 44px; text-align: center; border: 0; background: transparent; color: var(--text);
+    font: inherit; font-weight: 800; font-size: 1.05rem; -moz-appearance: textfield;
+  }
+  .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .setup-note { font-size: .82rem; color: var(--muted); margin: 12px 0 0; min-height: 1.2em; }
+  .label { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; font-weight: 700; }
+
+  @media (max-width: 640px) {
+    .brand p { display: none; }
+    .btn .lbl { display: none; }
+    .btn { padding: 9px 11px; }
+    .hud { grid-template-columns: 1fr 1fr; }
+    .status { grid-column: 1 / -1; grid-row: 1; }
+    .player { padding: 8px 10px; }
+    .rule { grid-template-columns: 1fr; }
+    .demo { max-width: 260px; margin: 0 auto; width: 100%; }
+    #board { max-height: calc(100dvh - 300px); }
+    .sep { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Shared SVG definitions (gradients referenced by every board) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="gY" cx="35%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#fff3b0"/>
+      <stop offset=".45" stop-color="#ffd23f"/>
+      <stop offset="1" stop-color="#d9a400"/>
+    </radialGradient>
+    <radialGradient id="gR" cx="35%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#ffb3ba"/>
+      <stop offset=".45" stop-color="#ff4d5e"/>
+      <stop offset="1" stop-color="#c81d33"/>
+    </radialGradient>
+    <linearGradient id="gBoard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d6ef2"/>
+      <stop offset="1" stop-color="#2242bd"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div>
+      <h1>MLQ4</h1>
+      <p>Four in a row on non-wrapping multiline queues</p>
+    </div>
+  </div>
+  <nav>
+    <button class="btn" id="rulesBtn" title="How to play (?)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg>
+      <span class="lbl">How to play</span>
+    </button>
+    <button class="btn" id="newBtn" title="New game (N)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M12 8v8M8 12h8"/></svg>
+      <span class="lbl">New game</span>
+    </button>
+  </nav>
+</header>
+
+<main>
+  <section class="hud" aria-label="Players">
+    <div class="player p0" id="p0card">
+      <span class="disc" aria-hidden="true"></span>
+      <span class="name">Yellow</span>
+      <span class="score"><small>Wins</small><span id="s0">0</span></span>
+    </div>
+    <div class="status" id="status">
+      <div class="main" id="statusMain">Yellow to play</div>
+      <div class="sub" id="statusSub">Move 1</div>
+    </div>
+    <div class="player p1" id="p1card">
+      <span class="disc" aria-hidden="true"></span>
+      <span class="name">Red</span>
+      <span class="score"><small>Wins</small><span id="s1">0</span></span>
+    </div>
+  </section>
+
+  <div class="board-wrap">
+    <svg id="board" tabindex="0" role="application" aria-label="Game board. Use left and right arrow keys to choose a column and Enter to drop."></svg>
+  </div>
+
+  <div class="hint" id="hint"></div>
+
+  <section class="toolbar" aria-label="Game controls">
+    <button class="btn" id="undoBtn" title="Undo (U)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      <span class="lbl">Undo</span>
+    </button>
+    <button class="btn" id="restartBtn" title="Restart this board (R)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      <span class="lbl">Restart</span>
+    </button>
+    <span class="sep"></span>
+    <label class="chip" title="Show which checker holds up which (S)">
+      <input type="checkbox" id="strandsToggle" checked><span class="sw"></span>Support lines
+    </label>
+    <label class="chip" title="Preview where a checker lands before dropping (P)">
+      <input type="checkbox" id="previewToggle" checked><span class="sw"></span>Move preview
+    </label>
+  </section>
+
+  <div class="sr-only" aria-live="polite" id="announce"></div>
+</main>
+
+<!-- ================= Rules ================= -->
+<dialog id="rulesDlg" aria-labelledby="rulesTitle">
+  <div class="dlg-head">
+    <h2 id="rulesTitle">How to play</h2>
+    <button class="x-btn" data-close aria-label="Close">✕</button>
+  </div>
+  <div class="dlg-body">
+    <p class="lead">
+      Get <strong>four of your checkers in a line</strong>: across, up and down, or diagonally.
+      It looks like the classic four-in-a-row game, but checkers <strong>don't always fall straight to the bottom</strong>.
+    </p>
+
+    <div class="rule">
+      <div>
+        <h3><span class="n">1</span>Take turns dropping checkers</h3>
+        <p><span class="hl-y">Yellow</span> goes first. Pick a column and your checker enters at the top of that column and falls.</p>
+        <p class="fine">Click a column, or use <kbd>←</kbd> <kbd>→</kbd> and <kbd>Enter</kbd>.</p>
+      </div>
+      <div class="demo" data-demo="drop"><svg></svg><div class="cap"></div></div>
+    </div>
+
+    <div class="rule">
+      <div>
+        <h3><span class="n">2</span>A checker stops once it has support</h3>
+        <p>A checker is <em>supported</em> by a checker in the row directly below it, in the <em>same column or any column to its right</em>.</p>
+        <p>So a checker can stop with an <em>empty hole beneath it</em>, held up by a checker further right. The white <em>support lines</em> show which checker holds up which.</p>
+      </div>
+      <div class="demo" data-demo="support"><svg></svg><div class="cap"></div></div>
+    </div>
+
+    <div class="rule">
+      <div>
+        <h3><span class="n">3</span>Each checker supports only one</h3>
+        <p>A checker can hold up just <em>one</em> checker above it. If your new checker takes a support that another checker was using, that checker <em>gets bumped</em> and drops, even if it's in a different column.</p>
+        <p class="fine">Exactly who gets bumped: supports are handed out from right to left. Starting with the rightmost checker, each one takes a free support in its own column or to its right. A checker left without one drops one row, and the same check repeats on the rows below, so one drop can set off a chain.</p>
+      </div>
+      <div class="demo" data-demo="bump"><svg></svg><div class="cap"></div></div>
+    </div>
+
+    <div class="rule">
+      <div>
+        <h3><span class="n">4</span>How the game ends</h3>
+        <p>Any time four checkers of one color line up, that player <em>wins</em>. Watch out: a bumped checker can complete a line <em>for your opponent</em>.</p>
+        <p>If one move completes a line for both players, it's a <em>tie</em>. A column closes once its <em>top</em> hole is filled. When every column is closed, the game is a <em>draw</em>.</p>
+      </div>
+      <div class="demo" data-demo="win"><svg></svg><div class="cap"></div></div>
+    </div>
+
+    <div class="rule" style="grid-template-columns:1fr">
+      <div>
+        <h3>Tips & shortcuts</h3>
+        <p>With <em>Move preview</em> on, hovering over a column (or tapping it once on a touchscreen) shows a faded checker where yours will land. Dashed outlines and arrows show any checkers that will be bumped.</p>
+        <div class="keys">
+          <span><kbd>←</kbd> <kbd>→</kbd> / <kbd>1</kbd>–<kbd>9</kbd></span><span>Choose a column</span>
+          <span><kbd>Enter</kbd> / <kbd>Space</kbd> / <kbd>↓</kbd></span><span>Drop checker</span>
+          <span><kbd>U</kbd></span><span>Undo</span>
+          <span><kbd>R</kbd> · <kbd>N</kbd></span><span>Restart · New game (change board size)</span>
+          <span><kbd>S</kbd> · <kbd>P</kbd></span><span>Toggle support lines · move preview</span>
+          <span><kbd>?</kbd></span><span>Show these rules</span>
+        </div>
+      </div>
+    </div>
+
+    <p class="about">
+      <strong>About the name.</strong> MLQ stands for <em>multiline queue</em>. Every position this game can
+      reach is a non-wrapping multiline queue, and the support lines draw its queues.
+    </p>
+  </div>
+  <div class="dlg-foot"><button class="btn primary" data-close>Let's play</button></div>
+</dialog>
+
+<!-- ================= Setup ================= -->
+<dialog id="setupDlg" aria-labelledby="setupTitle">
+  <div class="dlg-head">
+    <h2 id="setupTitle">New game</h2>
+    <button class="x-btn" data-close aria-label="Close">✕</button>
+  </div>
+  <div class="dlg-body">
+    <p class="label">Board size</p>
+    <div class="presets" id="presets">
+      <button class="preset" data-r="5" data-c="5"><b>5 × 5</b><span>Quick</span></button>
+      <button class="preset" data-r="6" data-c="7"><b>6 × 7</b><span>Classic</span></button>
+      <button class="preset" data-r="7" data-c="9"><b>7 × 9</b><span>Roomy</span></button>
+      <button class="preset" data-r="9" data-c="12"><b>9 × 12</b><span>Marathon</span></button>
+    </div>
+    <p class="label">Custom</p>
+    <div class="custom">
+      <label class="field">Rows
+        <span class="stepper"><button type="button" data-step="rows:-1" aria-label="Fewer rows">−</button><input type="number" id="rowsIn" min="2" max="20" value="6"><button type="button" data-step="rows:1" aria-label="More rows">+</button></span>
+      </label>
+      <label class="field">Columns
+        <span class="stepper"><button type="button" data-step="cols:-1" aria-label="Fewer columns">−</button><input type="number" id="colsIn" min="2" max="20" value="7"><button type="button" data-step="cols:1" aria-label="More columns">+</button></span>
+      </label>
+    </div>
+    <p class="setup-note" id="setupNote"></p>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn" data-close>Cancel</button>
+    <button class="btn primary" id="startBtn">Start game</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+/* =====================================================================
+   Engine — rules identical to the original MLQ4 implementation
+   ===================================================================== */
+class MLQ {
+  constructor(cols, rows) { this.cols = cols; this.rows = rows; this.reset(); }
+
+  reset() {
+    this.grid = Array.from({ length: this.cols }, () => Array(this.rows).fill(null));
+    this.checkers = [];
+    this.nextId = 1;
+    this.player = 0;
+    this.moves = 0;
+    this.result = null;
+  }
+  place(ch) { this.checkers.push(ch); this.grid[ch.x][ch.y] = ch; }
+  snapshot() {
+    return {
+      checkers: this.checkers.map(c => ({ ...c })),
+      nextId: this.nextId, player: this.player, moves: this.moves, result: this.result,
+    };
+  }
+  restore(s) {
+    this.grid = Array.from({ length: this.cols }, () => Array(this.rows).fill(null));
+    this.checkers = [];
+    s.checkers.forEach(c => this.place({ ...c }));
+    this.nextId = s.nextId; this.player = s.player; this.moves = s.moves; this.result = s.result;
+  }
+  clone() { const g = new MLQ(this.cols, this.rows); g.restore(this.snapshot()); return g; }
+  isOpen(col) { return this.grid[col][this.rows - 1] == null; }
+  isFull() { for (let c = 0; c < this.cols; c++) if (this.isOpen(c)) return false; return true; }
+
+  // Move at most one checker of `row` down to `row-1`. Scanning right to left,
+  // the first checker whose suffix has more checkers above than supports below drops.
+  collapse(row) {
+    if (row === 0) return null;
+    let weight = 0;
+    for (let i = this.cols - 1; i >= 0; i--) {
+      if (this.grid[i][row - 1] != null) weight--;
+      if (this.grid[i][row] != null) weight++;
+      if (weight > 0) {
+        const ch = this.grid[i][row];
+        this.grid[i][row - 1] = ch;
+        this.grid[i][row] = null;
+        ch.y--;
+        return ch;
+      }
+    }
+    return null;
+  }
+
+  // Returns {checker, steps} where steps lists every one-row movement in order.
+  drop(col, colour = this.player) {
+    if (!this.isOpen(col) || this.result) return null;
+    const ch = { id: this.nextId++, x: col, y: this.rows - 1, colour };
+    this.place(ch);
+    const steps = [{ id: ch.id, x: col, y: this.rows - 1, enter: true }];
+    for (let row = this.rows - 1; row > 0; row--) {
+      const m = this.collapse(row);
+      if (!m) break;
+      steps.push({ id: m.id, x: m.x, y: m.y });
+    }
+    this.moves++;
+    this.player = 1 - colour;
+    this.result = this.evaluate();
+    return { checker: ch, steps };
+  }
+
+  // Queues (support lines), same construction as the original.
+  strands() {
+    const queues = [];
+    for (let row = this.rows - 1; row >= 0; row--) {
+      for (let col = 0; col < this.cols; col++) {
+        const ch = this.grid[col][row];
+        if (!ch) continue;
+        let inserted = false;
+        for (const q of queues) {
+          const tail = q[q.length - 1];
+          if (tail.y === row + 1 && tail.x <= col) { q.push(ch); inserted = true; break; }
+        }
+        if (!inserted) queues.push([ch]);
+      }
+    }
+    const pairs = [];
+    for (const q of queues) for (let j = 0; j < q.length - 1; j++) pairs.push([q[j], q[j + 1]]);
+    return pairs;
+  }
+
+  lines() {
+    const out = [];
+    const dirs = [[0, 1], [1, 0], [1, 1], [-1, 1]];
+    for (let c = 0; c < this.cols; c++) for (let r = 0; r < this.rows; r++) {
+      const start = this.grid[c][r];
+      if (!start) continue;
+      for (const [dc, dr] of dirs) {
+        const line = [start];
+        for (let k = 1; k < 4; k++) {
+          const cc = c + dc * k, rr = r + dr * k;
+          if (cc < 0 || cc >= this.cols || rr < 0 || rr >= this.rows) break;
+          const n = this.grid[cc][rr];
+          if (!n || n.colour !== start.colour) break;
+          line.push(n);
+        }
+        if (line.length === 4) out.push({ colour: start.colour, ids: line.map(x => x.id) });
+      }
+    }
+    return out;
+  }
+
+  evaluate() {
+    const lines = this.lines();
+    const has0 = lines.some(l => l.colour === 0), has1 = lines.some(l => l.colour === 1);
+    if (has0 && has1) return { type: "tie", lines };
+    if (has0 || has1) return { type: "win", winner: has0 ? 0 : 1, lines };
+    if (this.isFull()) return { type: "draw", lines: [] };
+    return null;
+  }
+}
+
+/* =====================================================================
+   Board view (SVG)
+   ===================================================================== */
+const NS = "http://www.w3.org/2000/svg";
+const U = 100, R_HOLE = 41, R_CHK = 36, F = 16;
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const COLOUR_NAME = ["Yellow", "Red"];
+
+function svgEl(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+class BoardView {
+  constructor(svg, { interactive = false } = {}) {
+    this.svg = svg;
+    this.interactive = interactive;
+    this.els = new Map();
+    this.showStrands = true;
+    this.speed = 1;
+  }
+
+  pos(x, y) { return [x * U + U / 2, U + (this.rows - 1 - y) * U + U / 2]; }
+  hoverY() { return U / 2 - 6; }
+
+  build(cols, rows) {
+    this.cols = cols; this.rows = rows;
+    this.svg.innerHTML = "";
+    this.els.clear();
+    const W = cols * U, H = rows * U;
+    this.svg.setAttribute("viewBox", `${-F} 0 ${W + 2 * F} ${U + H + F + 4}`);
+
+    svgEl("rect", { class: "hole-bg", x: -4, y: U - 4, width: W + 8, height: H + 8, rx: 20 }, this.svg);
+    this.gCheckers = svgEl("g", { class: "checkers" }, this.svg);
+
+    // Board with holes (even-odd fill)
+    const rx = 28, x0 = -F, y0 = U - F, x1 = W + F, y1 = U + H + F;
+    let d = `M${x0 + rx},${y0}H${x1 - rx}A${rx},${rx} 0 0 1 ${x1},${y0 + rx}V${y1 - rx}A${rx},${rx} 0 0 1 ${x1 - rx},${y1}` +
+            `H${x0 + rx}A${rx},${rx} 0 0 1 ${x0},${y1 - rx}V${y0 + rx}A${rx},${rx} 0 0 1 ${x0 + rx},${y0}Z`;
+    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+      const [cx, cy] = this.pos(c, r);
+      d += `M${cx + R_HOLE},${cy}a${R_HOLE},${R_HOLE} 0 1 0 ${-2 * R_HOLE},0a${R_HOLE},${R_HOLE} 0 1 0 ${2 * R_HOLE},0Z`;
+    }
+    svgEl("path", { class: "board-frame", d, fill: "url(#gBoard)", "fill-rule": "evenodd" }, this.svg);
+    const rims = svgEl("g", {}, this.svg);
+    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+      const [cx, cy] = this.pos(c, r);
+      svgEl("circle", { class: "rim", cx, cy, r: R_HOLE - 1 }, rims);
+    }
+
+    this.gHL = svgEl("g", {}, this.svg);
+    this.gStrands = svgEl("g", { class: "strands" }, this.svg);
+    this.gMarks = svgEl("g", { class: "marks" }, this.svg);
+    this.gPreview = svgEl("g", { class: "preview" }, this.svg);
+    this.gHover = svgEl("g", { class: "hover-disc" }, this.svg);
+
+    if (this.interactive) {
+      this.hits = [];
+      const gHit = svgEl("g", {}, this.svg);
+      for (let c = 0; c < cols; c++) {
+        const hit = svgEl("rect", { class: "col-hit", x: c * U, y: 0, width: U, height: U + H + F, "data-col": c }, gHit);
+        this.hits.push(hit);
+      }
+    }
+  }
+
+  makeChecker(ch) {
+    const g = svgEl("g", { class: `checker p${ch.colour}` });
+    svgEl("circle", { r: R_CHK, fill: ch.colour === 0 ? "url(#gY)" : "url(#gR)" }, g);
+    svgEl("circle", { r: R_CHK - 9, fill: "none", stroke: ch.colour === 0 ? "#c89600" : "#a8152a", "stroke-opacity": .45, "stroke-width": 3 }, g);
+    return g;
+  }
+  setPos(g, x, y) { g.style.transform = `translate(${x}px, ${y}px)`; g._p = [x, y]; }
+
+  // Place every checker at its current spot. `smooth` animates moves (used by undo).
+  sync(game, { smooth = false } = {}) {
+    const seen = new Set();
+    for (const ch of game.checkers) {
+      seen.add(ch.id);
+      let g = this.els.get(ch.id);
+      const [x, y] = this.pos(ch.x, ch.y);
+      if (!g) {
+        g = this.makeChecker(ch);
+        this.gCheckers.appendChild(g);
+        this.els.set(ch.id, g);
+        this.setPos(g, x, y);
+      } else if (smooth && !REDUCED && (g._p[0] !== x || g._p[1] !== y)) {
+        const from = `translate(${g._p[0]}px, ${g._p[1]}px)`;
+        this.setPos(g, x, y);
+        g.animate([{ transform: from }, { transform: g.style.transform }], { duration: 260, easing: "ease-in-out" });
+      } else {
+        this.setPos(g, x, y);
+      }
+    }
+    for (const [id, g] of this.els) {
+      if (seen.has(id)) continue;
+      this.els.delete(id);
+      if (smooth && !REDUCED) {
+        const [x] = g._p;
+        g.animate([{ transform: g.style.transform, opacity: 1 }, { transform: `translate(${x}px, ${this.hoverY()}px)`, opacity: 0 }],
+                  { duration: 260, easing: "ease-in" }).finished.then(() => g.remove());
+      } else g.remove();
+    }
+    this.drawStrands(game);
+    this.drawResult(game.result);
+  }
+
+  drawStrands(game) {
+    this.gStrands.innerHTML = "";
+    this.gStrands.style.opacity = this.showStrands ? 1 : 0;
+    const pairs = game.strands();
+    const dotted = new Set();
+    for (const [a, b] of pairs) {
+      const [x1, y1] = this.pos(a.x, a.y), [x2, y2] = this.pos(b.x, b.y);
+      svgEl("line", { class: "strand", x1, y1, x2, y2 }, this.gStrands);
+      for (const ch of [a, b]) if (!dotted.has(ch.id)) {
+        dotted.add(ch.id);
+        const [cx, cy] = this.pos(ch.x, ch.y);
+        svgEl("circle", { class: "strand-dot", cx, cy, r: 7 }, this.gStrands);
+      }
+    }
+  }
+  setStrandsVisible(v) { this.showStrands = v; this.gStrands.style.opacity = v ? 1 : 0; }
+
+  drawResult(result) {
+    this.gMarks.innerHTML = "";
+    this.svg.classList.remove("dim");
+    for (const g of this.els.values()) g.classList.remove("won");
+    if (!result || !result.lines.length) return;
+    this.svg.classList.add("dim");
+    const won = new Set();
+    for (const line of result.lines) {
+      const pts = line.ids.map(id => this.els.get(id)._p);
+      svgEl("line", { class: "win-line", x1: pts[0][0], y1: pts[0][1], x2: pts[3][0], y2: pts[3][1] }, this.gMarks);
+      line.ids.forEach(id => won.add(id));
+    }
+    for (const id of won) {
+      const g = this.els.get(id);
+      g.classList.add("won");
+      svgEl("circle", { class: "win-ring", cx: g._p[0], cy: g._p[1], r: R_CHK + 3 }, this.gMarks);
+    }
+  }
+
+  // Animate the steps returned by MLQ.drop(); consecutive moves of one checker are merged.
+  async animateDrop(game, res) {
+    this.clearPreview();
+    this.gStrands.style.opacity = 0;
+    const groups = [];
+    for (const s of res.steps) {
+      const last = groups[groups.length - 1];
+      if (last && last.id === s.id) last.y = s.y; else groups.push({ ...s });
+    }
+    for (const grp of groups) {
+      let g = this.els.get(grp.id), fromY;
+      const [x, y] = this.pos(grp.x, grp.y);
+      if (grp.enter) {
+        g = this.makeChecker(res.checker);
+        this.gCheckers.appendChild(g);
+        this.els.set(grp.id, g);
+        fromY = this.hoverY();
+      } else fromY = g._p[1];
+      const from = `translate(${x}px, ${fromY}px)`;
+      this.setPos(g, x, y);
+      if (REDUCED) continue;
+      const dist = Math.max(0.6, (y - fromY) / U);
+      const dur = (170 + 95 * Math.sqrt(dist)) * this.speed;
+      const bounce = Math.min(14, 4 + dist * 2.5);
+      await g.animate([
+        { transform: from, easing: "cubic-bezier(.5,0,.9,.5)" },
+        { transform: `translate(${x}px, ${y}px)`, offset: .78, easing: "ease-out" },
+        { transform: `translate(${x}px, ${y - bounce}px)`, offset: .89, easing: "ease-in" },
+        { transform: `translate(${x}px, ${y}px)` },
+      ], { duration: dur }).finished;
+      if (!grp.enter) await sleep(40 * this.speed);
+    }
+    this.drawStrands(game);
+    this.drawResult(game.result);
+  }
+
+  showHover(col, colour, full = false) {
+    this.gHover.innerHTML = "";
+    this.gHL.innerHTML = "";
+    if (col == null) return;
+    const x = col * U + U / 2, y = this.hoverY();
+    svgEl("rect", { class: "col-hl", x: col * U + 4, y: U - F + 6, width: U - 8, height: this.rows * U + 2 * F - 12, rx: 18 }, this.gHL);
+    const g = svgEl("g", { transform: `translate(${x},${y})`, opacity: full ? .35 : 1 }, this.gHover);
+    svgEl("circle", { r: R_CHK, fill: colour === 0 ? "url(#gY)" : "url(#gR)" }, g);
+    svgEl("circle", { r: R_CHK - 9, fill: "none", stroke: colour === 0 ? "#c89600" : "#a8152a", "stroke-opacity": .45, "stroke-width": 3 }, g);
+    if (full) {
+      svgEl("path", { class: "full-x", d: "M-14,-14L14,14M14,-14L-14,14", transform: `translate(${x},${y})` }, this.gHover);
+    }
+  }
+
+  clearPreview() { this.gPreview.innerHTML = ""; }
+
+  // Draw where a drop in `col` would end up. Returns {land, bumped} or null.
+  showPreview(game, col) {
+    this.clearPreview();
+    if (col == null || !game.isOpen(col) || game.result) return null;
+    const sim = game.clone();
+    const before = new Map(game.checkers.map(c => [c.id, [c.x, c.y]]));
+    const res = sim.drop(col);
+    const bumped = [];
+    for (const ch of sim.checkers) {
+      const b = before.get(ch.id);
+      if (!b || (b[0] === ch.x && b[1] === ch.y)) continue;
+      bumped.push({ ch, from: b });
+    }
+    // ghost of the new checker
+    const [nx, ny] = this.pos(res.checker.x, res.checker.y);
+    const gg = svgEl("g", { transform: `translate(${nx},${ny})` }, this.gPreview);
+    svgEl("circle", { class: "ghost", r: R_CHK, fill: res.checker.colour === 0 ? "url(#gY)" : "url(#gR)" }, gg);
+    svgEl("circle", { class: `ghost-ring p${res.checker.colour}`, r: R_CHK + 1 }, gg);
+    // bumped checkers
+    for (const { ch, from } of bumped) {
+      const [x1, y1] = this.pos(from[0], from[1]);
+      const [x2, y2] = this.pos(ch.x, ch.y);
+      svgEl("circle", { class: "bump-mark", cx: x1, cy: y1, r: R_CHK + 2 }, this.gPreview);
+      svgEl("circle", { class: `ghost-ring p${ch.colour}`, cx: x2, cy: y2, r: R_CHK - 2 }, this.gPreview);
+      const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+      const sx = x1 + ux * 12, sy = y1 + uy * 12, ex = x2 - ux * 22, ey = y2 - uy * 22;
+      svgEl("line", { class: "bump-arrow", x1: sx, y1: sy, x2: ex - ux * 6, y2: ey - uy * 6 }, this.gPreview);
+      const px = -uy, py = ux;
+      svgEl("polygon", { class: "bump-head", points: `${ex + ux * 6},${ey + uy * 6} ${ex - ux * 10 + px * 9},${ey - uy * 10 + py * 9} ${ex - ux * 10 - px * 9},${ey - uy * 10 - py * 9}` }, this.gPreview);
+    }
+    return { land: res.checker, bumped, result: sim.result };
+  }
+}
+
+/* =====================================================================
+   App controller
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("mlq4:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("mlq4:" + k, JSON.stringify(v)); } catch {} },
+};
+
+const app = {
+  game: null,
+  view: new BoardView($("#board"), { interactive: true }),
+  history: [],
+  scores: [0, 0],
+  scored: null,          // which score index the current finished game added
+  sel: null,             // selected / hovered column
+  busy: false,
+  touchMode: false,
+  opts: { strands: store.get("strands", true), preview: store.get("preview", true) },
+};
+
+function clampSize(n, d) { n = parseInt(n, 10); return isNaN(n) ? d : Math.max(2, Math.min(20, n)); }
+
+function startGame(cols, rows, { keepScores = true } = {}) {
+  const sizeChanged = !app.game || app.game.cols !== cols || app.game.rows !== rows;
+  if (sizeChanged && !keepScores) app.scores = [0, 0];
+  app.game = new MLQ(cols, rows);
+  app.history = [];
+  app.scored = null;
+  app.sel = null;
+  app.busy = false;
+  app.view.build(cols, rows);
+  app.view.setStrandsVisible(app.opts.strands);
+  app.view.sync(app.game);
+  bindBoardEvents();
+  const url = new URL(location.href);
+  url.searchParams.set("rows", rows);
+  url.searchParams.set("columns", cols);
+  history.replaceState(null, "", url);
+  refresh();
+}
+
+async function play(col) {
+  const g = app.game;
+  if (app.busy || g.result || col == null || col < 0 || col >= g.cols) return;
+  if (!g.isOpen(col)) { flashHint(`Column ${col + 1} is full: its top hole is taken.`); return; }
+  app.history.push(g.snapshot());
+  const mover = g.player;
+  const before = new Map(g.checkers.map(c => [c.id, c.y]));
+  const res = g.drop(col);
+  app.busy = true;
+  app.view.showHover(null);
+  refresh();
+  await app.view.animateDrop(g, res);
+  app.busy = false;
+  const bumped = g.checkers.filter(c => before.has(c.id) && before.get(c.id) !== c.y).length;
+  announce(`${COLOUR_NAME[mover]} dropped in column ${col + 1}, landing in row ${res.checker.y + 1}` +
+           (bumped ? `, bumping ${bumped} checker${bumped > 1 ? "s" : ""}.` : "."));
+  if (g.result) finishGame();
+  refresh();
+}
+
+function finishGame() {
+  const r = app.game.result;
+  if (r.type === "win") { app.scores[r.winner]++; app.scored = r.winner; }
+  announce(resultText(r));
+}
+
+function resultText(r) {
+  if (r.type === "win") return `${COLOUR_NAME[r.winner]} wins!`;
+  if (r.type === "tie") return "Tie! Both players made four.";
+  return "Draw: the board is full.";
+}
+
+function undo() {
+  if (app.busy || !app.history.length) return;
+  if (app.game.result && app.scored != null) { app.scores[app.scored]--; app.scored = null; }
+  app.game.restore(app.history.pop());
+  app.view.sync(app.game, { smooth: true });
+  refresh();
+}
+
+function restart() {
+  if (app.busy) return;
+  startGame(app.game.cols, app.game.rows);
+}
+
+/* ---------- Rendering of HUD / hints ---------- */
+function refresh() {
+  const g = app.game;
+  const r = g.result;
+  $("#s0").textContent = app.scores[0];
+  $("#s1").textContent = app.scores[1];
+  const p0 = $("#p0card"), p1 = $("#p1card"), st = $("#status");
+  [p0, p1].forEach((el, i) => {
+    el.classList.toggle("active", !r && g.player === i);
+    el.classList.toggle("winner", !!r && r.type === "win" && r.winner === i);
+  });
+  st.className = "status";
+  if (r) {
+    if (r.type === "win") st.classList.add("p" + r.winner);
+    $("#statusMain").textContent = resultText(r);
+    $("#statusSub").innerHTML = `<button class="btn primary again" id="againBtn">Play again</button>`;
+    $("#againBtn").onclick = restart;
+  } else {
+    st.classList.add("p" + g.player);
+    $("#statusMain").textContent = `${COLOUR_NAME[g.player]} to play`;
+    $("#statusSub").textContent = `Move ${g.moves + 1} · ${g.rows} × ${g.cols} board`;
+  }
+  $("#undoBtn").disabled = !app.history.length || app.busy;
+  $("#restartBtn").disabled = !g.moves || app.busy;
+  for (let c = 0; c < g.cols; c++) app.view.hits[c].classList.toggle("full", !g.isOpen(c) || !!r);
+  updateSelection();
+}
+
+let hintTimer = null;
+function flashHint(text) {
+  const h = $("#hint");
+  h.innerHTML = `<span class="tag warn">${text}</span>`;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => updateSelection(), 1800);
+}
+
+function defaultHint() {
+  if (app.game.result) return `Press <kbd>U</kbd> to undo the last move, or start a new game.`;
+  if (!app.game.moves) {
+    return app.touchMode
+      ? (app.opts.preview ? "Tap a column to preview, tap it again to drop." : "Tap a column to drop a checker.")
+      : "Pick a column to drop a checker. <b>Remember:</b> it stops on any checker below it in the same column or to its right.";
+  }
+  return app.touchMode
+    ? (app.opts.preview ? "Tap a column to preview, tap again to drop." : "Tap a column to drop.")
+    : (app.opts.preview ? "Hover over a column to see where your checker will land." : "Click a column to drop.");
+}
+
+function updateSelection() {
+  const g = app.game, v = app.view, col = app.sel;
+  clearTimeout(hintTimer);
+  if (app.busy || g.result || col == null) {
+    v.showHover(null); v.clearPreview();
+    $("#hint").innerHTML = defaultHint();
+    return;
+  }
+  const open = g.isOpen(col);
+  v.showHover(col, g.player, !open);
+  if (!open) { v.clearPreview(); $("#hint").innerHTML = `<span class="tag warn">Column ${col + 1} is full</span>`; return; }
+  if (!app.opts.preview) { v.clearPreview(); $("#hint").innerHTML = `Column <b>${col + 1}</b>`; return; }
+  const info = v.showPreview(g, col);
+  const parts = [`<span class="tag">Column ${col + 1}</span>`];
+  const below = info.land.y > 0 ? g.grid[info.land.x][info.land.y - 1] : null;
+  if (info.land.y === 0) parts.push(`falls to the <b>bottom</b>`);
+  else if (below) parts.push(`lands in row <b>${info.land.y + 1}</b>`);
+  else parts.push(`stops in row <b>${info.land.y + 1}</b> (held up from the right)`);
+  if (info.bumped.length) {
+    const cols = info.bumped.map(b => COLOUR_NAME[b.ch.colour].toLowerCase());
+    const desc = info.bumped.length === 1 ? `a ${cols[0]} checker` : `${info.bumped.length} checkers`;
+    parts.push(`<span class="tag warn">bumps ${desc} down</span>`);
+  }
+  if (app.touchMode) parts.push(`· <b>tap again to drop</b>`);
+  $("#hint").innerHTML = parts.join(" ");
+}
+
+function announce(t) { $("#announce").textContent = t; }
+
+/* ---------- Board input ---------- */
+function bindBoardEvents() {
+  const svg = app.view.svg;
+  for (const hit of app.view.hits) {
+    const col = +hit.dataset.col;
+    hit.addEventListener("pointerenter", e => {
+      if (e.pointerType === "mouse") { app.touchMode = false; app.sel = col; updateSelection(); }
+    });
+    hit.addEventListener("pointerup", e => {
+      if (e.pointerType !== "mouse") {
+        app.touchMode = true;
+        if (app.opts.preview && app.sel !== col && !app.game.result) { app.sel = col; updateSelection(); return; }
+      }
+      app.sel = col;
+      play(col);
+    });
+  }
+  svg.onpointerleave = e => { if (e.pointerType === "mouse") { app.sel = null; updateSelection(); } };
+}
+
+$("#board").addEventListener("focus", () => {
+  if (app.sel == null && app.game && !app.touchMode) { app.sel = Math.floor(app.game.cols / 2); updateSelection(); }
+});
+$("#board").addEventListener("blur", () => { if (!app.touchMode) { app.sel = null; updateSelection(); } });
+
+document.addEventListener("keydown", e => {
+  if (document.querySelector("dialog[open]")) return;
+  if (e.target.closest("input, textarea")) return;
+  const g = app.game;
+  if (e.metaKey || e.ctrlKey) {
+    if (e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+    return;
+  }
+  const k = e.key;
+  if (k === "ArrowLeft" || k === "ArrowRight") {
+    e.preventDefault();
+    app.touchMode = false;
+    const d = k === "ArrowLeft" ? -1 : 1;
+    app.sel = app.sel == null ? Math.floor(g.cols / 2) : (app.sel + d + g.cols) % g.cols;
+    updateSelection();
+  } else if (k === "Enter" || k === " " || k === "ArrowDown") {
+    if (e.target.closest("button, label") && k !== "ArrowDown") return;
+    e.preventDefault();
+    if (app.sel == null) { app.sel = Math.floor(g.cols / 2); updateSelection(); }
+    else play(app.sel);
+  } else if (/^[1-9]$/.test(k)) {
+    const c = +k - 1;
+    if (c < g.cols) { app.touchMode = false; app.sel = c; updateSelection(); }
+  } else if (k === "u" || k === "U" || k === "Backspace") { undo(); }
+  else if (k === "r" || k === "R") { restart(); }
+  else if (k === "n" || k === "N") { openSetup(); }
+  else if (k === "?" || k === "h" || k === "H") { openRules(); }
+  else if (k === "s" || k === "S") { $("#strandsToggle").click(); }
+  else if (k === "p" || k === "P") { $("#previewToggle").click(); }
+  else if (k === "Escape") { app.sel = null; updateSelection(); }
+});
+
+/* ---------- Toolbar ---------- */
+$("#undoBtn").onclick = undo;
+$("#restartBtn").onclick = restart;
+$("#strandsToggle").checked = app.opts.strands;
+$("#previewToggle").checked = app.opts.preview;
+$("#strandsToggle").onchange = e => { app.opts.strands = e.target.checked; store.set("strands", app.opts.strands); app.view.setStrandsVisible(app.opts.strands); };
+$("#previewToggle").onchange = e => { app.opts.preview = e.target.checked; store.set("preview", app.opts.preview); updateSelection(); };
+
+/* ---------- Dialogs ---------- */
+document.querySelectorAll("dialog").forEach(d => {
+  d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
+});
+
+// Setup
+const rowsIn = $("#rowsIn"), colsIn = $("#colsIn");
+function syncPresets() {
+  const r = clampSize(rowsIn.value, 6), c = clampSize(colsIn.value, 7);
+  document.querySelectorAll(".preset").forEach(p => p.classList.toggle("sel", +p.dataset.r === r && +p.dataset.c === c));
+  $("#setupNote").textContent = (r < 4 && c < 4) ? "With fewer than 4 rows and 4 columns nobody can win. Every game ends in a draw."
+    : (r < 4 || c < 4) ? "With fewer than 4 rows or columns, some lines are impossible." : "";
+}
+function openSetup() {
+  rowsIn.value = app.game.rows; colsIn.value = app.game.cols;
+  syncPresets();
+  $("#setupDlg").showModal();
+}
+document.querySelectorAll(".preset").forEach(p => p.onclick = () => { rowsIn.value = p.dataset.r; colsIn.value = p.dataset.c; syncPresets(); });
+document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
+  const [which, d] = b.dataset.step.split(":");
+  const inp = which === "rows" ? rowsIn : colsIn;
+  inp.value = clampSize(+inp.value + +d, 6);
+  syncPresets();
+});
+[rowsIn, colsIn].forEach(i => { i.oninput = syncPresets; i.onkeydown = e => { if (e.key === "Enter") $("#startBtn").click(); }; });
+$("#startBtn").onclick = () => {
+  const r = clampSize(rowsIn.value, 6), c = clampSize(colsIn.value, 7);
+  $("#setupDlg").close();
+  startGame(c, r, { keepScores: false });
+};
+$("#newBtn").onclick = openSetup;
+
+/* ---------- Rules dialog with animated demos ---------- */
+const DEMOS = {
+  drop: {
+    cols: 4, rows: 3, start: [], col: 1, colour: 0,
+    caps: ["Yellow picks column 2…", "…and it falls to the bottom."],
+  },
+  support: {
+    cols: 4, rows: 3, start: [{ x: 3, y: 0, colour: 0 }], col: 1, colour: 1,
+    caps: ["Red drops in column 2…", "…and stops on Yellow, down and to the right."],
+  },
+  bump: {
+    cols: 4, rows: 3, start: [{ x: 3, y: 0, colour: 0 }, { x: 1, y: 1, colour: 1 }], col: 2, colour: 0,
+    caps: ["Red is held up by Yellow. Yellow drops in column 3…", "…takes that support, and Red is bumped down."],
+  },
+  win: {
+    cols: 4, rows: 3,
+    start: [{ x: 0, y: 0, colour: 0 }, { x: 1, y: 0, colour: 0 }, { x: 2, y: 0, colour: 0 }, { x: 0, y: 1, colour: 1 }, { x: 1, y: 1, colour: 1 }, { x: 2, y: 1, colour: 1 }],
+    col: 3, colour: 0,
+    caps: ["Yellow drops in column 4…", "…four in a row. Yellow wins!"],
+  },
+};
+let demoToken = null;
+async function runDemo(box, spec, token) {
+  const svg = box.querySelector("svg"), cap = box.querySelector(".cap");
+  const view = new BoardView(svg);
+  view.speed = 1.25;
+  view.build(spec.cols, spec.rows);
+  while (token.alive) {
+    const g = new MLQ(spec.cols, spec.rows);
+    spec.start.forEach(s => g.place({ id: g.nextId++, ...s }));
+    view.sync(g);
+    cap.textContent = spec.caps[0];
+    await sleep(900); if (!token.alive) return;
+    view.showHover(spec.col, spec.colour);
+    await sleep(900); if (!token.alive) return;
+    view.showHover(null);
+    const res = g.drop(spec.col, spec.colour);
+    await view.animateDrop(g, res);
+    cap.textContent = spec.caps[1];
+    await sleep(2600);
+  }
+}
+function openRules() {
+  const dlg = $("#rulesDlg");
+  if (dlg.open) return;
+  dlg.showModal();
+  dlg.querySelector(".dlg-body").scrollTop = 0;
+  demoToken = { alive: true };
+  dlg.querySelectorAll("[data-demo]").forEach(box => runDemo(box, DEMOS[box.dataset.demo], demoToken));
+}
+$("#rulesDlg").addEventListener("close", () => {
+  if (demoToken) demoToken.alive = false;
+  store.set("seenRules", true);
+  $("#board").focus({ preventScroll: true });
+});
+$("#rulesBtn").onclick = openRules;
+
+/* ---------- Boot ---------- */
+(function boot() {
+  const p = new URLSearchParams(location.search);
+  const rows = clampSize(p.get("rows"), 6), cols = clampSize(p.get("columns"), 7);
+  app.touchMode = matchMedia("(pointer: coarse)").matches;
+  startGame(cols, rows);
+  if (!store.get("seenRules", false)) openRules();
+})();
+</script>
+</body>
+</html>
