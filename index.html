@@ -192,6 +192,8 @@
     display: inline-block; min-width: 22px; text-align: center; line-height: 1.5;
   }
   .wiz-dots { display: flex; gap: 6px; margin-right: auto; align-items: center; }
+  #rulesDlg .dlg-foot { flex-wrap: wrap; align-items: center; }
+  .check.startup { margin-right: 14px; font-size: 17px; }
   .wiz-dots i { width: 10px; height: 10px; background: var(--face); box-shadow: var(--shallow); display: block; }
   .wiz-dots i.on { background: var(--navy); box-shadow: none; }
 
@@ -351,6 +353,7 @@
     </div>
     <hr class="etched">
     <div class="dlg-foot">
+      <label class="check startup"><input type="checkbox" id="startupToggle" checked><span class="box"><svg class="px" viewBox="0 0 7 7"><path d="M6 0h1v3h-1zM5 1h1v3h-1zM0 2h1v3h-1zM1 3h1v3h-1zM4 2h1v3h-1zM2 4h1v3h-1zM3 3h1v3h-1z"/></svg></span><span class="lbl">Show this guide at startup</span></label>
       <div class="wiz-dots" id="wizDots"></div>
       <button class="btn" id="wizBack">&lt; Back</button>
       <button class="btn default" id="wizNext">Next &gt;</button>
@@ -1271,7 +1274,6 @@ function openRules() {
 }
 $("#rulesDlg").addEventListener("close", () => {
   if (demoToken) demoToken.alive = false;
-  store.set("seenRules", true);
   $("#board").focus({ preventScroll: true });
 });
 $("#rulesDlg").addEventListener("keydown", e => {
@@ -1287,7 +1289,10 @@ $("#rulesDlg").addEventListener("keydown", e => {
   setOpt("strands", app.opts.strands);
   startGame(cols, rows);
   setOpt("preview", app.opts.preview);
-  if (!store.get("seenRules", false)) openRules();
+  // How to play opens on every visit unless the player unticks "Show this guide at startup"
+  $("#startupToggle").checked = store.get("showAtStartup", true);
+  $("#startupToggle").onchange = e => store.set("showAtStartup", e.target.checked);
+  if (store.get("showAtStartup", true)) openRules();
 })();
 </script>
 </body>
